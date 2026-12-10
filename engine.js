@@ -94,13 +94,21 @@
       titre: "Flux de neutrons ↔ échelles figées",
       extraire(texte) {
         const out = [];
-        const re = /([\d.,]+|a|an|une?)\s*(billion|trillion|million|milliard|mille milliards|10\^?(\d+))?\s*neutrons?\s*(par|per|every|chaque)\s*(seconde|second)/gi;
+        /* « 10^15 » est capturé en entier dans m[1] (exposant en m[2]) :
+         * la base 10 fait partie de la notation, la valeur est 10^exposant. */
+        const re = /(10\^(\d+)|[\d.,]+|a|an|une?)\s*(billion|trillion|million|milliard|mille milliards)?\s*(?:de\s+)?neutrons?\s*(par|per|every|chaque)\s*(seconde|second)/gi;
         let m;
         while ((m = re.exec(texte))) {
-          let n = m[1].match(/[\d.,]/) ? num(m[1]) : 1;
-          const mult = { billion: 1e9, milliard: 1e9, million: 1e6,
-                         trillion: 1e12, "mille milliards": 1e12 }[m[2]] || 1;
-          n *= mult;
+          let n;
+          if (m[2] != null) {
+            n = 10 ** +m[2];          // exposant appliqué : « 10^15 » = 1e15
+          } else {
+            n = m[1].match(/[\d.,]/) ? num(m[1]) : 1;
+            const mult = { billion: 1e9, milliard: 1e9, million: 1e6,
+                           trillion: 1e12, "mille milliards": 1e12 }[
+                             String(m[3] || "").toLowerCase()] || 1;
+            n *= mult;
+          }
           const W = n / FROZEN.n_par_W_DT;
           let verdict = "S+", note = "flux modeste à l'échelle fusion";
           const f = n; // n/s sur 1 cm2 si densité unitaire déclarée
